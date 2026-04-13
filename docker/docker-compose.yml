@@ -1,0 +1,51 @@
+version: '3.9'
+services:
+  prometheus:
+    build: ./prometheus
+    ports:
+      - '9090:9090'
+    volumes:
+      - ./../monitoring/prometheus:/etc/prometheus
+    networks:
+      - monitoring
+
+  alertmanager:
+    image: prom/alertmanager:latest
+    ports:
+      - '9093:9093'
+    volumes:
+      - ./../monitoring/prometheus/alertmanager.yml:/etc/alertmanager/alertmanager.yml
+    env_file:
+      - ../.env.example
+    command:
+      - '--config.file=/etc/alertmanager/alertmanager.yml'
+    networks:
+      - monitoring
+
+  grafana:
+    build: ./grafana
+    ports:
+      - '3000:3000'
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD_FILE=/run/secrets/grafana_admin_password
+    secrets:
+      - grafana_admin_password
+    depends_on:
+      - prometheus
+    networks:
+      - monitoring
+
+  node-exporter:
+    build: ./node-exporter
+    ports:
+      - '9100:9100'
+    networks:
+      - monitoring
+
+secrets:
+  grafana_admin_password:
+    file: ../.env.example
+
+networks:
+  monitoring:
+    driver: bridge

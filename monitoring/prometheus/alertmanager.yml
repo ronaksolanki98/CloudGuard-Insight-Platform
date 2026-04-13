@@ -1,0 +1,8 @@
+route:
+  receiver: 'slack'
+receivers:
+  - name: 'slack'
+    slack_configs:
+      - api_url: '{{ env "PROMETHEUS_ALERT_WEBHOOK_URL" }}'
+        channel: '#alerts'
+        text: '{{ template "slack.default.text" . }}'

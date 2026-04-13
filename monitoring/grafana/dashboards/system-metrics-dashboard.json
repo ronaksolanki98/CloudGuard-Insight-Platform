@@ -1,0 +1,45 @@
+{
+  "id": null,
+  "uid": "system-metrics",
+  "title": "System Metrics",
+  "tags": ["infra", "node"],
+  "timezone": "browser",
+  "schemaVersion": 36,
+  "version": 1,
+  "refresh": "15s",
+  "panels": [
+    {
+      "type": "graph",
+      "title": "CPU Usage",
+      "targets": [
+        {
+          "expr": "100 - (avg by (instance)(irate(node_cpu_seconds_total{mode='idle'}[5m])) * 100)",
+          "intervalFactor": 2,
+          "legendFormat": "CPU"
+        }
+      ]
+    },
+    {
+      "type": "graph",
+      "title": "Memory Utilization",
+      "targets": [
+        {
+          "expr": "(node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes) / node_memory_MemTotal_bytes * 100",
+          "intervalFactor": 2,
+          "legendFormat": "Memory"
+        }
+      ]
+    },
+    {
+      "type": "graph",
+      "title": "Disk Usage",
+      "targets": [
+        {
+          "expr": "1 - (node_filesystem_avail_bytes{fstype!='tmpfs'} / node_filesystem_size_bytes{fstype!='tmpfs'})",
+          "intervalFactor": 2,
+          "legendFormat": "Disk"
+        }
+      ]
+    }
+  ]
+}

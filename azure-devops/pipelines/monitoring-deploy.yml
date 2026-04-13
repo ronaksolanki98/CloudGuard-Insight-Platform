@@ -1,0 +1,29 @@
+trigger:
+  branches:
+    include:
+      - main
+
+variables:
+  docker_registry: 'monitoringregistry.azurecr.io'
+  prometheus_image: 'prometheus:latest'
+  grafana_image: 'grafana/grafana:latest'
+  node_exporter_image: 'prom/node-exporter:latest'
+  docker_compose_path: 'docker/docker-compose.yml'
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+steps:
+  - task: DockerInstall@0
+
+  - script: |
+      docker compose -f $(docker_compose_path) pull
+    displayName: 'Pull monitoring images'
+
+  - script: |
+      docker compose -f $(docker_compose_path) up -d
+    displayName: 'Deploy monitoring stack'
+
+  - script: |
+      docker compose -f $(docker_compose_path) ps
+    displayName: 'Verify monitoring services'

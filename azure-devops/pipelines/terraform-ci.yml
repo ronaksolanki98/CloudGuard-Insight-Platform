@@ -1,0 +1,76 @@
+trigger:
+  branches:
+    include:
+      - main
+      - release/*
+
+pr:
+  branches:
+    include:
+      - main
+
+parameters:
+  - name: environment
+    type: string
+    default: dev
+    values:
+      - dev
+      - staging
+      - prod
+
+variables:
+  tf_version: '1.5.7'
+  tf_path: 'terraform/environments/${{ parameters.environment }}'
+  backend_rg: 'infra-terraform-backend'
+  backend_sa: 'infrabackendsa'
+  backend_container: 'tfstate'
+  backend_service: 'TerraformServiceConnection'
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+steps:
+  - task: UsePythonVersion@0
+    inputs:
+      versionSpec: '3.x'
+
+  - task: TerraformInstaller@1
+    inputs:
+      terraformVersion: '$(tf_version)'
+
+  - script: |
+      cd $(tf_path)
+      terraform fmt -recursive -check
+    displayName: 'Terraform fmt'
+
+  - task: TerraformCLI@0
+    displayName: 'Terraform init'
+    inputs:
+      provider: 'azurerm'
+      command: 'init'
+      workingDirectory: '$(tf_path)'
+      backendType: 'azurerm'
+      backendServiceArm: '$(backend_service)'
+      backendAzureRmResourceGroupName: '$(backend_rg)'
+      backendAzureRmStorageAccountName: '$(backend_sa)'
+      backendAzureRmContainerName: '$(backend_container)'
+      ensureBackend: true
+
+  - task: TerraformCLI@0
+    displayName: 'Terraform validate'
+    inputs:
+      provider: 'azurerm'
+      command: 'validate'
+      workingDirectory: '$(tf_path)'
+
+  - task: TerraformCLI@0
+    displayName: 'Terraform plan'
+    inputs:
+      provider: 'azurerm'
+      command: 'plan'
+      workingDirectory: '$(tf_path)'
+      environmentServiceName: '$(backend_service)'
+      vars: |
+        -var-file=terraform.tfvars
+      backendType: 'azurerm'
+      secureVarsFile: ''

@@ -1,0 +1,57 @@
+trigger: none
+displayName: 'Terraform CD'
+
+resources: {}
+
+parameters:
+  - name: environment
+    type: string
+    default: dev
+
+variables:
+  tf_version: '1.5.7'
+  tf_path: 'terraform/environments/${{ parameters.environment }}'
+  backend_service: 'TerraformServiceConnection'
+  backend_rg: 'infra-terraform-backend'
+  backend_sa: 'infrabackendsa'
+  backend_container: 'tfstate'
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+steps:
+  - task: TerraformInstaller@1
+    inputs:
+      terraformVersion: '$(tf_version)'
+
+  - task: TerraformCLI@0
+    displayName: 'Terraform init'
+    inputs:
+      provider: 'azurerm'
+      command: 'init'
+      workingDirectory: '$(tf_path)'
+      backendType: 'azurerm'
+      backendServiceArm: '$(backend_service)'
+      backendAzureRmResourceGroupName: '$(backend_rg)'
+      backendAzureRmStorageAccountName: '$(backend_sa)'
+      backendAzureRmContainerName: '$(backend_container)'
+      ensureBackend: true
+
+  - task: ManualValidation@0
+    inputs:
+      notifyUsers: |
+        team@enterprise.com
+      instructions: 'Approve before applying terraform changes for ${{ parameters.environment }}.'
+      onTimeout: 'reject'
+      timeout: '1h'
+
+  - task: TerraformCLI@0
+    displayName: 'Terraform apply'
+    inputs:
+      provider: 'azurerm'
+      command: 'apply'
+      workingDirectory: '$(tf_path)'
+      environmentServiceName: '$(backend_service)'
+      vars: |
+        -var-file=terraform.tfvars
+      args: '-auto-approve'
