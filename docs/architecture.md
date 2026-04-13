@@ -17,4 +17,8 @@
 ## Data Flow
 - Infrastructure changes flow from Git to Azure DevOps, then to Terraform remote backend (Azure Storage).
 - Monitoring metrics flow from VMs (Node Exporter) to Prometheus, then to Grafana and Alertmanager.
-- Alert notifications propagate via webhook (Slack/email) configured in monitoring module and Prometheus rules.
+- Alert notifications propagate via webhook (Slack/email) configured in monitoring module and Prometheus rules
+
+
+
+
